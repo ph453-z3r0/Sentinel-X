@@ -1,0 +1,1 @@
+{"directed": true, "multigraph": true, "graph": {}, "nodes": [{"labels": ["Phone"], "value": "+15550192834", "phone": "+15550192834", "risk_score": 85, "id": "node_1"}, {"labels": ["Incident"], "title": "Phishing Report", "id": "node_2"}], "edges": [{"type": "USED_IN", "source": "node_1", "target": "node_2", "key": 0}]}
