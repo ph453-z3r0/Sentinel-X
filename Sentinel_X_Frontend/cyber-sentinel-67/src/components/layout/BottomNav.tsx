@@ -1,48 +1,56 @@
 import { cn } from "@/lib/utils";
-import { 
-  LayoutDashboard, 
-  Search, 
-  Network, 
-  Bell, 
-  FileText 
+import {
+  FileText,
+  Search,
+  Home,
+  ShieldAlert,
+  MessageSquare
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 const navItems = [
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
-  { icon: Search, label: 'IOC Lookup', path: '/lookup' },
-  { icon: Network, label: 'Graph', path: '/graph' },
-  { icon: Bell, label: 'Alerts', path: '/alerts' },
   { icon: FileText, label: 'Evidence', path: '/evidence' },
+  { icon: Search, label: 'Lookup', path: '/lookup' },
+  { icon: Home, label: 'Home', path: '/' },
+  { icon: ShieldAlert, label: 'Incidents', path: '/incidents' },
+  { icon: MessageSquare, label: 'AI Chat', path: '/chatbot' },
 ];
 
 export function BottomNav() {
   const location = useLocation();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 glass-card rounded-none border-t border-border/50 safe-area-bottom">
+    <nav className="glass-panel border-t rounded-none safe-area-bottom">
       <div className="flex items-center justify-around h-16 px-2">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
+
           return (
             <Link
               key={item.path}
               to={item.path}
               className={cn(
-                "relative flex flex-col items-center justify-center gap-1 py-2 px-3 rounded-lg transition-all duration-200",
-                isActive 
-                  ? "text-primary" 
-                  : "text-muted-foreground hover:text-foreground"
+                "relative flex flex-col items-center justify-center gap-0.5 min-w-[64px] transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]",
+                isActive ? "text-primary -translate-y-0.5" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {isActive && (
-                <span className="absolute -top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-primary rounded-full glow-primary" />
-              )}
-              <item.icon className={cn(
-                "w-5 h-5 transition-transform duration-200",
-                isActive && "scale-110"
-              )} />
-              <span className="text-[10px] font-medium">{item.label}</span>
+              <div className={cn(
+                "flex items-center justify-center rounded-full transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]",
+                isActive
+                  ? "bg-white text-black w-9 h-9 shadow-md shadow-primary/10 border border-primary/40"
+                  : "w-9 h-9 bg-transparent text-current"
+              )}>
+                <item.icon className={cn(
+                  "w-4 h-4 transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]",
+                  isActive ? "scale-110" : "scale-100"
+                )} />
+              </div>
+              <span className={cn(
+                "text-[7.5px] font-bold uppercase tracking-tight transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]",
+                isActive ? "opacity-100 max-h-4 mt-0.5" : "opacity-0 max-h-0 invisible overflow-hidden mt-0"
+              )}>
+                {item.label}
+              </span>
             </Link>
           );
         })}

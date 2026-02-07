@@ -12,7 +12,28 @@ from datetime import datetime
 
 router = APIRouter(prefix="/api/v1/intelligence", tags=["Intelligence"])
 
-from db import neo4j_manager
+from db import neo4j_manager, db_manager
+
+@router.post("/incidents", status_code=status.HTTP_201_CREATED)
+async def create_incident(incident: Dict[str, Any]):
+    """
+    Create a new incident (used by simulation)
+    """
+    try:
+        # Ensure ID is present
+        if "id" not in incident:
+            import uuid
+            incident["id"] = f"CASE-{datetime.utcnow().year}-{str(uuid.uuid4())[:8]}"
+            
+        # Insert into SQLite
+        await db_manager.insert_one("incidents", incident)
+        
+        return {"status": "created", "id": incident["id"]}
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create incident: {str(e)}"
+        )
 
 @router.get("/lookup", response_model=Dict[str, Any])
 async def lookup_ioc(q: str):

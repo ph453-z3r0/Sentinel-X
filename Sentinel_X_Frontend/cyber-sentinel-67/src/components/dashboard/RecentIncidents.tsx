@@ -15,10 +15,10 @@ export function RecentIncidents({ incidents }: RecentIncidentsProps) {
         <h3 className="data-label">Recent Incidents</h3>
         <button className="text-xs text-primary hover:underline">View All</button>
       </div>
-      
+
       <div className="space-y-3">
         {incidents.map((incident, index) => (
-          <div 
+          <div
             key={incident.id}
             className="flex items-start gap-3 p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors cursor-pointer animate-fade-in"
             style={{ animationDelay: `${index * 100}ms` }}

@@ -1,0 +1,176 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Modern Minimal Theme - Clean, Light, Professional */
+    --background: 210 40% 98%;
+    /* Soft off-white */
+    --foreground: 222 47% 11%;
+    /* Dark slate for high contrast text */
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 221 83% 53%;
+    /* Refined professional blue */
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222 47% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215 16% 47%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222 47% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 221 83% 53%;
+
+    --radius: 0.75rem;
+
+    /* Sidebar - keeping it clean and light to match */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 221 83% 53%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 210 40% 96.1%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 214 32% 91%;
+    --sidebar-ring: 221 83% 53%;
+  }
+
+  .dark {
+    /* Optional Dark Mode - Professional Deep Slate (not cyber) */
+    --background: 222 47% 11%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 11%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 11%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 47% 11%;
+
+    --secondary: 217 32% 17%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217 32% 17%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 217 32% 17%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217 32% 17%;
+    --input: 217 32% 17%;
+    --ring: 224 76% 48%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased font-sans;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer components {
+
+  /* Minimal Card override map for "glass-card" legacy usage */
+  .glass-card {
+    @apply bg-card border border-border shadow-sm rounded-xl;
+    backdrop-filter: none;
+  }
+
+  /* Retaining threat classes but mapped to new minimal styles */
+  .threat-critical {
+    @apply bg-red-50 text-red-700 border-red-200 border;
+  }
+
+  .threat-high {
+    @apply bg-orange-50 text-orange-700 border-orange-200 border;
+  }
+
+  .threat-medium {
+    @apply bg-amber-50 text-amber-700 border-amber-200 border;
+  }
+
+  .threat-low {
+    @apply bg-emerald-50 text-emerald-700 border-emerald-200 border;
+  }
+
+  /* Data Display */
+  .data-label {
+    @apply text-xs uppercase tracking-wide text-muted-foreground font-semibold;
+  }
+
+  .data-value {
+    @apply text-sm text-foreground font-medium;
+  }
+
+  /* Scrollbar - Minimal */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/20 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/40;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Modern Glass Background */
+  .glass-background {
+    background-color: hsl(210 40% 98%);
+    background-image:
+      radial-gradient(at 0% 0%, hsla(221, 83%, 53%, 0.1) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, hsla(214, 32%, 91%, 0.5) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(210, 40%, 96%, 0.5) 0px, transparent 50%),
+      radial-gradient(at 0% 100%, hsla(221, 83%, 53%, 0.05) 0px, transparent 50%);
+    background-attachment: fixed;
+  }
+
+  /* Glass Component Style */
+  .glass-panel {
+    @apply backdrop-blur-md border border-white/40 shadow-sm;
+    background: rgba(255, 255, 255, 0.6);
+  }
+
+  .dark .glass-panel {
+    background: rgba(30, 41, 59, 0.7);
+    @apply border-white/10;
+  }
+}

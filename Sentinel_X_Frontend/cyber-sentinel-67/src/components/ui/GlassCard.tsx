@@ -8,26 +8,26 @@ interface GlassCardProps {
   hover?: boolean;
 }
 
-export function GlassCard({ 
-  children, 
-  className, 
+export function GlassCard({
+  children,
+  className,
   glowColor = 'none',
-  hover = false 
+  hover = false
 }: GlassCardProps) {
   const glowClasses = {
-    primary: 'neon-border-primary',
-    destructive: 'neon-border-destructive',
-    warning: 'border-warning/50 glow-warning',
-    success: 'border-success/50 glow-success',
+    primary: 'border-primary/20 bg-primary/5',
+    destructive: 'border-destructive/20 bg-destructive/5',
+    warning: 'border-warning/20 bg-warning/5',
+    success: 'border-success/20 bg-success/5',
     none: ''
   };
 
   return (
-    <div 
+    <div
       className={cn(
-        "glass-card p-4",
+        "glass-panel rounded-xl transition-all duration-200",
         glowClasses[glowColor],
-        hover && "transition-all duration-300 hover:scale-[1.02] hover:border-primary/50",
+        hover && "hover:shadow-md hover:border-primary/30",
         className
       )}
     >

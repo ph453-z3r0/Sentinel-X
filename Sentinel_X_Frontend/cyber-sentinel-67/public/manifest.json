@@ -1,0 +1,21 @@
+{
+    "name": "Sentinel-X Forensic Platform",
+    "short_name": "Sentinel-X",
+    "description": "Advanced Cyber Forensic Intelligence & Reporting Tool",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#0f172a",
+    "theme_color": "#3b82f6",
+    "icons": [
+        {
+            "src": "/sentinel_x_logo_icon.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/sentinel_x_logo_icon.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

@@ -1,12 +1,10 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/button";
 import { IncidentType } from "@/types/threat";
-import { 
-  Upload, 
-  Camera, 
-  Link, 
-  Phone,
+import {
+  Upload,
+  Camera,
   FileText,
   ChevronDown,
   Loader2
@@ -29,60 +27,28 @@ const incidentTypes: { value: IncidentType; label: string }[] = [
 ];
 
 export function EvidenceForm({ onSubmit, isSubmitting = false }: EvidenceFormProps) {
-  const [incidentType, setIncidentType] = useState<IncidentType>('phishing');
   const [description, setDescription] = useState('');
   const [indicator, setIndicator] = useState('');
-  const [showTypeDropdown, setShowTypeDropdown] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({ incidentType, description, indicator });
+    // Default to 'other' so AI can classify it later
+    onSubmit({ incidentType: 'other', description, indicator, file: selectedFile });
   };
 
   return (
     <GlassCard className="p-4">
       <h2 className="text-lg font-semibold mb-4">Report Incident</h2>
-      
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Incident Type */}
-        <div>
-          <label className="data-label block mb-2">Incident Type</label>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowTypeDropdown(!showTypeDropdown)}
-              className="w-full flex items-center justify-between px-4 py-3 bg-secondary border border-border rounded-lg text-left"
-            >
-              <span>{incidentTypes.find(t => t.value === incidentType)?.label}</span>
-              <ChevronDown className={cn(
-                "w-4 h-4 transition-transform",
-                showTypeDropdown && "rotate-180"
-              )} />
-            </button>
-            
-            {showTypeDropdown && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-10 overflow-hidden">
-                {incidentTypes.map((type) => (
-                  <button
-                    key={type.value}
-                    type="button"
-                    onClick={() => {
-                      setIncidentType(type.value);
-                      setShowTypeDropdown(false);
-                    }}
-                    className={cn(
-                      "w-full px-4 py-2 text-left hover:bg-secondary transition-colors",
-                      incidentType === type.value && "bg-primary/10 text-primary"
-                    )}
-                  >
-                    {type.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
 
+      <form onSubmit={handleSubmit} className="space-y-4">
         {/* Description */}
         <div>
           <label className="data-label block mb-2">Description</label>
@@ -110,9 +76,30 @@ export function EvidenceForm({ onSubmit, isSubmitting = false }: EvidenceFormPro
         {/* Evidence Upload */}
         <div>
           <label className="data-label block mb-2">Attach Evidence</label>
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          {selectedFile && (
+            <div className="mb-2 p-2 bg-primary/10 border border-primary/20 rounded-lg text-sm flex items-center gap-2">
+              <FileText className="w-4 h-4 text-primary" />
+              <span className="truncate flex-1">{selectedFile.name}</span>
+              <button
+                type="button"
+                onClick={() => setSelectedFile(null)}
+                className="text-muted-foreground hover:text-destructive"
+              >
+                ×
+              </button>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              onClick={() => fileInputRef.current?.click()}
               className="flex flex-col items-center gap-2 p-4 rounded-lg border-2 border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-colors"
             >
               <Camera className="w-6 h-6 text-muted-foreground" />
@@ -120,20 +107,7 @@ export function EvidenceForm({ onSubmit, isSubmitting = false }: EvidenceFormPro
             </button>
             <button
               type="button"
-              className="flex flex-col items-center gap-2 p-4 rounded-lg border-2 border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-colors"
-            >
-              <Link className="w-6 h-6 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">URL</span>
-            </button>
-            <button
-              type="button"
-              className="flex flex-col items-center gap-2 p-4 rounded-lg border-2 border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-colors"
-            >
-              <Phone className="w-6 h-6 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">Call Data</span>
-            </button>
-            <button
-              type="button"
+              onClick={() => fileInputRef.current?.click()}
               className="flex flex-col items-center gap-2 p-4 rounded-lg border-2 border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-colors"
             >
               <FileText className="w-6 h-6 text-muted-foreground" />
@@ -142,8 +116,8 @@ export function EvidenceForm({ onSubmit, isSubmitting = false }: EvidenceFormPro
           </div>
         </div>
 
-        <Button 
-          type="submit" 
+        <Button
+          type="submit"
           className="w-full h-12 text-base font-semibold glow-primary"
           disabled={isSubmitting || !description.trim()}
         >

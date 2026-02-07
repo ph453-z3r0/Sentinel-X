@@ -3,15 +3,17 @@ SENTINEL X - Main FastAPI Application
 Advanced Forensic Intelligence Platform
 """
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from config.settings import settings
-from db import redis_manager, neo4j_manager, mongodb_manager
+from db import redis_manager, neo4j_manager, db_manager
 from api.v1.intelligence import router as intelligence_router
 from api.v1.evidence import router as evidence_router
 from api.v1.analytics import router as analytics_router
 from api.v1.system import router as system_router
 from api.v1.auth import router as auth_router
+from api.v1.chat import router as chat_router
 import uvicorn
 
 
@@ -29,7 +31,8 @@ async def lifespan(app: FastAPI):
     try:
         await redis_manager.connect()
         await neo4j_manager.connect()
-        await mongodb_manager.connect()
+        # await mongodb_manager.connect()
+        db_manager.connect() # SQLite sync connect
         print("\n✓ All systems operational")
     except Exception as e:
         print(f"\n⚠ Database connection warning: {e}")
@@ -48,7 +51,7 @@ async def lifespan(app: FastAPI):
     
     await redis_manager.disconnect()
     await neo4j_manager.disconnect()
-    await mongodb_manager.disconnect()
+    db_manager.disconnect() # SQLite sync disconnect
     
     print("✓ Shutdown complete")
     print("="*60 + "\n")
@@ -64,10 +67,17 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# CORS middleware
+# Mount static files
+app.mount("/uploads", StaticFiles(directory="/home/ph453/SENTINEL_X/backend/uploads"), name="uploads")
+
+# CORS configuration
+# Using regex to allow all HTTP/HTTPS origins for development (simplifies mobile/LAN debugging)
+# This effectively allows "*" with credentials.
+allow_origin_regex = r"https?://.*"
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origin_regex=allow_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -79,6 +89,7 @@ app.include_router(evidence_router)
 app.include_router(analytics_router)
 app.include_router(system_router)
 app.include_router(auth_router)
+app.include_router(chat_router)
 
 
 @app.get("/")
@@ -101,7 +112,7 @@ async def health():
         "databases": {
             "redis": redis_manager.client is not None,
             "neo4j": neo4j_manager.driver is not None,
-            "mongodb": mongodb_manager.db is not None
+            "sqlite": db_manager._conn is not None
         }
     }
 

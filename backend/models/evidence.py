@@ -24,6 +24,10 @@ class ScamType(str, Enum):
     INVESTMENT_SCAM = "Investment Scam"
     SEXTORTION = "Sextortion"
     CUSTOMER_CARE_FRAUD = "Customer Care Fraud"
+    MALWARE = "Malware"
+    RANSOMWARE = "Ransomware"
+    DDOS = "DDoS Attack"
+    DATA_BREACH = "Data Breach"
     OTHER = "Other"
 
 # Legacy classes for backward compatibility
@@ -64,6 +68,8 @@ class Evidence(BaseModel):
     id: Optional[str] = None
     incident_id: str = Field(..., description="Parent Incident ID")
     evidence_type: EvidenceType
+    description: Optional[str] = Field(None, description="Description of the evidence")
+    filename: Optional[str] = Field(None, description="Original filename if applicable")
     content: Optional[str] = Field(None, description="Text content, URL, or Phone number")
     file_path: Optional[str] = Field(None, description="Path to stored file")
     
@@ -72,6 +78,15 @@ class Evidence(BaseModel):
     fingerprint: Optional[str] = Field(None, description="Forensic Fingerprint (Hash + Time + ID)")
     
     metadata: Dict[str, Any] = Field(default_factory=dict, description="Exif, File headers, or Source info")
+    
+    # Origin & Geo Tagging
+    origin_tags: Dict[str, Any] = Field(default_factory=dict, description="IP, User-Agent, Devices")
+    geo_location: Dict[str, Any] = Field(default_factory=dict, description="Lat, Lon, City, Country")
+    
+    # Automated Pipeline Data
+    extraction_data: Dict[str, Any] = Field(default_factory=dict, description="OCR, Strings, Headers")
+    enrichment_data: Dict[str, Any] = Field(default_factory=dict, description="OSINT and Infrastructure data")
+    ai_summary: Dict[str, Any] = Field(default_factory=dict, description="AI-generated report")
     
     status: EvidenceStatus = EvidenceStatus.PENDING
     timestamp: datetime = Field(default_factory=datetime.utcnow)

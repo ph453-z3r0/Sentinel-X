@@ -2,7 +2,7 @@
 Evidence processor service for SENTINEL X
 """
 from models.evidence import Evidence, EvidenceStatus
-from db.mongodb import mongodb_manager
+from db.sqlite import db_manager
 from db.redis import redis_manager
 from db.neo4j import neo4j_manager
 from typing import Dict, Any, Optional
@@ -19,11 +19,11 @@ class EvidenceProcessor:
             # Update status
             evidence.status = EvidenceStatus.PROCESSING
             
-            # Store in MongoDB
+            # Store in DB
             evidence_dict = evidence.dict()
             evidence_dict['created_at'] = evidence.created_at.isoformat()
             
-            evidence_id = await mongodb_manager.insert_one("evidence", evidence_dict)
+            evidence_id = await db_manager.insert_one("evidence", evidence_dict)
             
             if evidence_id:
                 evidence.id = evidence_id
@@ -57,7 +57,7 @@ class EvidenceProcessor:
         """Get comprehensive case report"""
         try:
             # Get all evidence for case
-            evidence_list = await mongodb_manager.find_many(
+            evidence_list = await db_manager.find_many(
                 "evidence",
                 {"case_id": case_id}
             )

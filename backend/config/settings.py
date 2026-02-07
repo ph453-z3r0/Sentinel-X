@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     # External APIs
     VIRUSTOTAL_API_KEY: Optional[str] = None
     TALOS_API_KEY: Optional[str] = None
+    CEREBRAS_API_KEY: Optional[str] = None
     
     class Config:
         env_file = ".env"

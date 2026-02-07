@@ -16,22 +16,21 @@ from models.evidence import (
 from core.forensics.hasher import ForensicHasher
 from core.ai.classifier import FraudClassifier
 from core.ai.scorer import RiskScorer
-from db import mongodb_manager
+from core.blockchain.ledger import blockchain_ledger
 
-router = APIRouter(prefix="/api/v1", tags=["Evidence & Incidents"])
+from db import db_manager
 
-UPLOAD_DIR = "/home/ph453/SENTINEL X/backend/uploads"
+router = APIRouter(prefix="/api/v1/evidence", tags=["Evidence & Incidents"])
+
+UPLOAD_DIR = "/home/ph453/SENTINEL_X/backend/uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 @router.get("/cases", response_model=List[Incident])
 async def list_cases():
     """List recent fraud cases"""
     try:
-        if mongodb_manager.db is None:
-            return []
-        
-        # Fetch from MongoDB
-        raw_cases = await mongodb_manager.find_many("incidents", {}, limit=50)
+        # Fetch from DB
+        raw_cases = await db_manager.find_many("incidents", {}, limit=50)
         
         # Convert _id to id if needed (or rely on id field)
         cases = []
@@ -104,11 +103,10 @@ async def submit_report(submission: EvidenceSubmission, background_tasks: Backgr
         )
         
         # 5. Persist
-        if mongodb_manager.db is not None:
-            try:
-                await mongodb_manager.insert_one("incidents", jsonable_encoder(incident))
-            except Exception as e:
-                print(f"DB Insert Error: {e}")
+        try:
+            await db_manager.insert_one("incidents", jsonable_encoder(incident))
+        except Exception as e:
+            print(f"DB Insert Error: {e}")
                 
         # 6. Background: Graph Ingestion
         # Pass data as dict to avoid Pydantic serialization issues in threading if any
@@ -122,8 +120,55 @@ async def submit_report(submission: EvidenceSubmission, background_tasks: Backgr
         raise HTTPException(status_code=500, detail=error_msg)
 
 
-@router.post("/upload-evidence", response_model=Evidence)
+@router.get("/", response_model=List[Evidence])
+async def list_evidence():
+    """List all secured evidence"""
+    try:
+        raw_evidence = await db_manager.find_many("evidence", {}, limit=100)
+        evidence_list = []
+        for e in raw_evidence:
+            if "_id" in e:
+                del e["_id"]
+            evidence_list.append(Evidence(**e))
+        return evidence_list
+    except Exception:
+        error_msg = traceback.format_exc()
+        print(error_msg)
+        raise HTTPException(status_code=500, detail=error_msg)
+
+from fastapi.responses import RedirectResponse
+
+@router.get("/{evidence_id}", response_model=Evidence)
+async def get_evidence(evidence_id: str):
+    """Get single evidence details"""
+    data = await db_manager.find_one("evidence", {"id": evidence_id})
+    if not data:
+        raise HTTPException(status_code=404, detail="Evidence not found")
+    
+    if "_id" in data:
+        del data["_id"]
+    return Evidence(**data)
+
+@router.get("/{evidence_id}/download")
+async def download_evidence(evidence_id: str):
+    """Get download URL for evidence"""
+    data = await db_manager.find_one("evidence", {"id": evidence_id})
+    if not data:
+        raise HTTPException(status_code=404, detail="Evidence not found")
+    
+    # Extract filename from path or construct it
+    # Stored path: /.../backend/uploads/uuid_filename
+    basename = os.path.basename(data["file_path"])
+    
+    # Redirect to static mount
+    # Assuming API is at /api/v1/..., and static is at /uploads
+    # We need to render the full URL or relative to root.
+    # Since this is an API call, a redirect to "/uploads/..." works if on same domain.
+    return RedirectResponse(url=f"/uploads/{basename}")
+
+@router.post("/upload", response_model=Evidence)
 async def upload_evidence(
+    background_tasks: BackgroundTasks,
     incident_id: str = Form(...),
     description: Optional[str] = Form(None),
     file: UploadFile = File(...)
@@ -131,6 +176,10 @@ async def upload_evidence(
     """
     Upload evidence file (Image/Audio/Doc) for an incident.
     """
+    print(f"Received upload request for incident: {incident_id}")
+    print(f"File: {file.filename}, Content-Type: {file.content_type}")
+    print(f"Description: {description}")
+    
     evidence_id = str(uuid.uuid4())
     file_path = os.path.join(UPLOAD_DIR, f"{evidence_id}_{file.filename}")
     
@@ -149,7 +198,7 @@ async def upload_evidence(
         id=evidence_id,
         incident_id=incident_id,
         evidence_type=EvidenceType.FILE,
-        name=file.filename,
+        filename=file.filename,
         description=description,
         file_path=file_path,
         hash_sha256=sha256_hash,
@@ -158,20 +207,106 @@ async def upload_evidence(
         metadata={"filename": file.filename, "content_type": file.content_type}
     )
     
-    if mongodb_manager.db is not None:
-        try:
-            await mongodb_manager.insert_one("evidence", jsonable_encoder(evidence))
-        except Exception as e:
-            print(f"DB Insert Error: {e}")
+    try:
+        await db_manager.insert_one("evidence", jsonable_encoder(evidence))
+    except Exception as e:
+        print(f"DB Insert Error: {e}")
             
+    # 4. Blockchain Recording
+    try:
+        blockchain_ledger.record_evidence(
+            evidence_id=evidence_id,
+            file_hash=sha256_hash,
+            user_id="Analyst" # In real app, get from auth context
+        )
+    except Exception as e:
+        print(f"Blockchain Error: {e}")
+        
+    # 5. Graph Ingestion
+    background_tasks.add_task(GraphAnalyzer.ingest_evidence, evidence)
+    
+    # 6. Origin & Geo Tagging (Async Enrichment)
+    from core.intelligence.tagging import TaggingService
+    # Capture request context
+    request_context = {
+        "client_ip": "10.10.160.43", # In real FastAPI use Request object
+        "user_agent": "Sentinel-Client/1.0",
+        "timestamp": datetime.utcnow().isoformat()
+    }
+    background_tasks.add_task(TaggingService.process_evidence, evidence, request_context)
+    
+    # 7. Automated Analysis Pipeline (Extraction -> Enrichment -> AI Summary)
+    background_tasks.add_task(run_pipeline, evidence)
+        
     return evidence
+
+# Pipeline Orchestrator
+from services.extraction import extraction_service
+from services.enrichment import enrichment_service
+from services.summarizer import summarization_service
+
+async def run_pipeline(evidence: Evidence):
+    """
+    Orchestrates the full evidence analysis pipeline.
+    """
+    try:
+        print(f"[Pipeline] Starting analysis for {evidence.id} ({evidence.filename})")
+        
+        # 1. Extraction Layer
+        print(f"[Pipeline] Extracting metadata...")
+        extractions = extraction_service.extract_all(evidence.file_path, evidence.metadata.get("content_type", ""))
+        
+        # LOGGING: Show extracted text
+        extracted_text_preview = extractions.get("extracted_text", "")[:500]
+        print(f"\n{'='*40}\n[Pipeline] RAW EXTRACTED TEXT:\n{extracted_text_preview}...\n{'='*40}\n")
+        
+        evidence.extraction_data = extractions
+        
+        # 2. Enrichment Layer
+        print(f"[Pipeline] Enriching with OSINT/Infra data...")
+        enrichment = enrichment_service.enrich(extractions)
+        evidence.enrichment_data = enrichment
+        
+        # 3. AI Summarization Layer
+        print(f"[Pipeline] Generating AI Summary...")
+        summary = await summarization_service.generate_summary(evidence.filename, extractions, enrichment)
+        
+        # LOGGING: Show AI Response
+        print(f"\n{'='*40}\n[Pipeline] AI RESPONSE:\n{summary.get('summary')}\n{'='*40}\n")
+        
+        evidence.ai_summary = summary
+        
+        # 3.5 Auto-Classification Update
+        ai_classification = summary.get("classification")
+        if ai_classification and ai_classification != "Other":
+            print(f"[Pipeline] Auto-classifying Incident {evidence.incident_id} as {ai_classification}")
+            try:
+                # Map string to ScamType enum check if needed, but we saved string in DB usually
+                await db_manager.update_one(
+                    "incidents", 
+                    {"id": evidence.incident_id}, 
+                    {"$set": {"scam_type": ai_classification, "title": f"Reported {ai_classification}"}}
+                )
+            except Exception as e:
+                print(f"[Pipeline] Failed to update incident type: {e}")
+        
+        # 4. Finalize
+        evidence.status = EvidenceStatus.ANALYZED
+        
+        # 5. Persist Updates
+        await db_manager.update_one("evidence", {"id": evidence.id}, jsonable_encoder(evidence))
+        print(f"[Pipeline] Analysis Complete for {evidence.id}")
+        
+    except Exception as e:
+        print(f"[Pipeline] Error analyzing {evidence.id}: {e}")
+        import traceback
+        traceback.print_exc()
+        evidence.status = EvidenceStatus.FAILED
+        await db_manager.update_one("evidence", {"id": evidence.id}, jsonable_encoder(evidence))
 
 @router.get("/incident/{incident_id}", response_model=Incident)
 async def get_incident(incident_id: str):
-    if mongodb_manager.db is None:
-        raise HTTPException(status_code=503, detail="Database not available")
-        
-    data = await mongodb_manager.find_one("incidents", {"id": incident_id})
+    data = await db_manager.find_one("incidents", {"id": incident_id})
     if not data:
         raise HTTPException(status_code=404, detail="Incident not found")
     

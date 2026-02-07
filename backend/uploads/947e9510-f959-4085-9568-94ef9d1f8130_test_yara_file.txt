@@ -1,0 +1,2 @@
+This file contains the signature: Pipeline Test.
+It should be detected by the default rules.

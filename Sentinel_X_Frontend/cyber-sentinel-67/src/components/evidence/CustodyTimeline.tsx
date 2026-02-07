@@ -1,8 +1,8 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { CustodyEvent, Evidence } from "@/types/threat";
-import { 
-  CheckCircle2, 
-  Clock, 
+import {
+  CheckCircle2,
+  Clock,
   Hash,
   User,
   Copy
@@ -17,6 +17,16 @@ interface CustodyTimelineProps {
 export function CustodyTimeline({ evidence }: CustodyTimelineProps) {
   const copyHash = () => {
     navigator.clipboard.writeText(evidence.hash);
+  };
+
+  const safeFormatDate = (dateStr: string) => {
+    try {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return "Processing...";
+      return format(date, 'MMM d, HH:mm');
+    } catch (e) {
+      return "Processing...";
+    }
   };
 
   return (
@@ -37,11 +47,11 @@ export function CustodyTimeline({ evidence }: CustodyTimelineProps) {
       {/* Hash Display */}
       <div className="mb-4 p-3 rounded-lg bg-secondary/50">
         <div className="flex items-center justify-between mb-1">
-        <span className="data-label flex items-center gap-1">
+          <span className="data-label flex items-center gap-1">
             <Hash className="w-3 h-3" />
             Evidence Hash
           </span>
-          <button 
+          <button
             onClick={copyHash}
             className="p-1 rounded hover:bg-secondary transition-colors"
           >
@@ -62,7 +72,7 @@ export function CustodyTimeline({ evidence }: CustodyTimelineProps) {
 
           <div className="space-y-4">
             {evidence.chainOfCustody.map((event, index) => (
-              <div 
+              <div
                 key={index}
                 className="relative flex gap-3 animate-fade-in"
                 style={{ animationDelay: `${index * 100}ms` }}
@@ -76,7 +86,7 @@ export function CustodyTimeline({ evidence }: CustodyTimelineProps) {
                     index === 0 ? "text-primary-foreground" : "text-muted-foreground"
                   )} />
                 </div>
-                
+
                 <div className="flex-1 pb-4">
                   <p className="text-sm font-medium">{event.action}</p>
                   <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
@@ -86,7 +96,7 @@ export function CustodyTimeline({ evidence }: CustodyTimelineProps) {
                     </span>
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3" />
-                      {format(new Date(event.timestamp), 'MMM d, HH:mm')}
+                      {safeFormatDate(event.timestamp)}
                     </span>
                   </div>
                   {event.notes && (

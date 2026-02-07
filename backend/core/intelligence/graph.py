@@ -83,6 +83,33 @@ class GraphAnalyzer:
              
         print(f"✓ Graph Ingestion complete for Incident {incident.id}")
 
+    async def ingest_evidence(evidence: Any):
+        """
+        Ingest an evidence item into the graph.
+        """
+        if not neo4j_manager.driver:
+            return
+
+        # Create Evidence Node
+        query = """
+        MERGE (e:Evidence {id: $id})
+        SET e.type = $type, 
+            e.filename = $filename,
+            e.hash = $hash
+        WITH e
+        MATCH (i:Incident {id: $incident_id})
+        MERGE (e)-[:BELONGS_TO]->(i)
+        """
+        
+        await neo4j_manager.execute_query(query, {
+            "id": evidence.id,
+            "type": evidence.evidence_type,
+            "filename": evidence.name,
+            "hash": evidence.hash_sha256,
+            "incident_id": evidence.incident_id
+        })
+        print(f"✓ Evidence {evidence.id} ingested into Graph")
+
     @staticmethod
     async def find_related_incidents(value: str) -> List[Dict[str, Any]]:
         """

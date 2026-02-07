@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useToast } from "@/components/ui/use-toast";
 import { Lock, User } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
+import { auth } from "@/services/api";
 
 export default function Login() {
     const [email, setEmail] = useState("");
@@ -20,20 +21,7 @@ export default function Login() {
         setLoading(true);
 
         try {
-            const response = await fetch(`http://${window.location.hostname}:8000/api/v1/auth/token`, {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: new URLSearchParams({
-                    username: email,
-                    password: password,
-                }),
-            });
-
-            if (!response.ok) {
-                throw new Error("Invalid credentials");
-            }
-
-            const data = await response.json();
+            const data = await auth.login(email, password);
             localStorage.setItem("token", data.access_token);
             toast({
                 title: "Login Successful",
@@ -54,7 +42,7 @@ export default function Login() {
     return (
         <PageContainer title="Analyst Access" subtitle="Secure Login">
             <div className="flex items-center justify-center py-12">
-                <Card className="w-full max-w-md border-primary/20 bg-card/50 backdrop-blur-md">
+                <Card className="w-full max-w-md border shadow-sm bg-card">
                     <CardHeader className="space-y-1 text-center">
                         <CardTitle className="text-2xl font-bold tracking-tight">Sentinel X</CardTitle>
                         <CardDescription>Enter credentials to access intelligence</CardDescription>
@@ -92,6 +80,19 @@ export default function Login() {
                             </Button>
                         </form>
                     </CardContent>
+                    <div className="p-6 pt-0 flex flex-col gap-4">
+                        <div className="relative">
+                            <div className="absolute inset-0 flex items-center">
+                                <span className="w-full border-t" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                                <span className="bg-card px-2 text-muted-foreground">Or</span>
+                            </div>
+                        </div>
+                        <Button variant="outline" className="w-full" onClick={() => navigate("/register")}>
+                            Create new account
+                        </Button>
+                    </div>
                 </Card>
             </div>
         </PageContainer>
